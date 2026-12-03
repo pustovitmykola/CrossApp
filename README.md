@@ -112,3 +112,58 @@ git push
 Асинхронний імпорт: `LendingService.ImportAsync(ICopyImporter, path, progress, ct)`. Читання й перевірка всього файлу відбуваються до змін у сховищі (все або нічого); примірники з уже наявним id пропускаються (ідемпотентність). `JsonCopyImporter` читає через `FileStream` з `useAsync: true`.
 
 Запуск демо: `dotnet run --project src/Cli -- --async [файл.json] [--slow] [--timeout N] [--stream]`. Ctrl+C і таймаут скасовують імпорт; коди виходу: 0 успіх, 3 скасовано, 4 доменна помилка, 5 технічна помилка.
+
+## Конфігурація (лабораторна 9)
+
+Налаштування читаються з кількох джерел; кожне наступне перекриває попереднє:
+
+| Пріоритет | Джерело | Приклад |
+|---|---|---|
+| 1 (найнижчий) | appsettings.json | Storage:DataPath = data |
+| 2 | appsettings.{Профіль}.json | Logging:MinimumLevel = Debug |
+| 3 | user-secrets | Integration:ApiKey |
+| 4 | змінні середовища з префіксом CROSSAPP_ | CROSSAPP_Storage__DataPath |
+| 5 | проста змінна CROSSAPP_DATA_PATH | абсолютний шлях до каталогу даних |
+| 6 (найвищий) | аргументи командного рядка | --Storage:DataPath=... |
+
+Профіль обирає змінна CROSSAPP_ENVIRONMENT (за замовчуванням Development).
+Development: рівень логу Debug, дані в каталозі data. Production: рівень Warning, дані в каталозі data-prod.
+
+### Ключі
+
+| Ключ | Змінна середовища | За замовчуванням | Призначення |
+|---|---|---|---|
+| Storage:DataPath | CROSSAPP_Storage__DataPath (або CROSSAPP_DATA_PATH) | data | каталог даних |
+| Storage:FileName | CROSSAPP_Storage__FileName | catalog.json | файл примірників |
+| Storage:BooksFileName | CROSSAPP_Storage__BooksFileName | books.json | файл видань |
+| Library:LoanDays | CROSSAPP_Library__LoanDays | 14 | строк видачі в днях |
+| Logging:MinimumLevel | CROSSAPP_Logging__MinimumLevel | Information | докладність логу |
+| Integration:ApiKey | CROSSAPP_Integration__ApiKey | не задано | навчальний секрет (user-secrets), у репозиторії його немає |
+
+У назві змінної середовища двокрапку замінює подвійне підкреслення.
+
+### Секрет
+
+    dotnet user-secrets set "Integration:ApiKey" "<значення>" --project src/Cli
+
+### Приклади
+
+PowerShell:
+
+    $env:CROSSAPP_DATA_PATH = "$env:TEMP\crossapp-data"
+    $env:CROSSAPP_Library__LoanDays = "7"
+    $env:CROSSAPP_ENVIRONMENT = "Production"
+    dotnet run --project src/Cli -- --config
+
+bash:
+
+    export CROSSAPP_DATA_PATH="/tmp/crossapp-data"
+    export CROSSAPP_Library__LoanDays=7
+    export CROSSAPP_ENVIRONMENT=Production
+    dotnet run --project src/Cli -- --config
+
+### Команди
+
+    dotnet run --project src/Cli -- --config    # ефективні налаштування (секрет: лише довжина)
+    dotnet run --project src/Cli -- --export    # колекція видань і примірників у JSON
+    dotnet run --project src/Cli -- --load      # читання цих файлів назад з перевіркою

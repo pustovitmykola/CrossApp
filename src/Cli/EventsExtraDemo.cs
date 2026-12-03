@@ -1,4 +1,4 @@
-using Core.Abstractions;
+﻿using Core.Abstractions;
 using Core.Import;
 using Core.Services;
 using Core.Storage;
@@ -20,7 +20,7 @@ public static class EventsExtraDemo
         var listSink = new ListSink();
         INotificationSink sink = new CompositeSink(new ConsoleSink(), new FileSink(sinkLog), listSink);
 
-        var service = new LendingService(StoreFactory.Create(args), sink);
+        var service = new LendingService(StoreFactory.Create(args, AppConfig.Options.Storage.ResolveFullPath(AppContext.BaseDirectory)), sink, AppConfig.Options.Library.LoanDays);
 
         int viaEvent = 0;
         service.Changed += (_, _) => viaEvent++;   // подія й sink працюють паралельно

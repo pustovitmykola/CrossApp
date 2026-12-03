@@ -1,4 +1,4 @@
-using Core.Abstractions;
+﻿using Core.Abstractions;
 using Core.Domain;
 using Core.Services;
 using Core.Storage;
@@ -11,10 +11,10 @@ public static class LendingDemo
     {
         // ===== COMPOSITION ROOT: єдине місце, де вибираємо конкретне сховище =====
         IBookCopyStore store = args.Contains("--file")
-            ? new FileBookCopyStore(Path.Combine("data", "catalog.json"))
+            ? new FileBookCopyStore(AppConfig.Options.Storage.ResolveFullPath(AppContext.BaseDirectory))
             : new InMemoryBookCopyStore(SampleData.Copies());
 
-        var service = new LendingService(store);
+        var service = new LendingService(store, null, AppConfig.Options.Library.LoanDays);
         // =========================================================================
 
         Console.WriteLine($"Сховище: {store.GetType().Name}");

@@ -1,9 +1,14 @@
-using Core.Dto;
+﻿using Core.Dto;
 using Core.Import;
 
 if (args.Length > 0 && args[0].StartsWith("report-")) { ReportsDemo.Run(args[0]); return 0; }
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+// Лабораторна 9: конфігурація, експорт та імпорт колекції в JSON
+if (args.Contains("--config")) { Cli.ConfigDemo.ShowConfig(); return 0; }
+if (args.Contains("--export")) return Cli.ConfigDemo.Export();
+if (args.Contains("--load")) return Cli.ConfigDemo.Load();
 
 // Лабораторна 8: асинхронний імпорт зі скасуванням (top-level await)
 if (args.Contains("--async")) return await Cli.AsyncDemo.RunAsync(args);

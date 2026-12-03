@@ -1,4 +1,4 @@
-using Core.Abstractions;
+﻿using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
 using Core.Events;
@@ -13,6 +13,7 @@ public sealed class LendingService
 
     private readonly IBookCopyStore _store;
     private readonly INotificationSink? _sink;
+    private readonly int _loanDays;
     private readonly List<Loan> _loans = [];
     public IReadOnlyList<Loan> Loans => _loans.AsReadOnly();
 
@@ -20,11 +21,14 @@ public sealed class LendingService
     public event EventHandler<LendingChangedEventArgs>? Changed;
 
     // сервіс залежить лише від інтерфейсів; сховище (і необов'язковий sink) приходять ззовні
-    public LendingService(IBookCopyStore store, INotificationSink? sink = null)
+    public LendingService(IBookCopyStore store, INotificationSink? sink = null, int loanDays = LoanPeriodDays)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         _sink = sink;
+        if (loanDays <= 0)
+            throw new ArgumentOutOfRangeException(nameof(loanDays), loanDays, "Строк видачі має бути додатним");
+        _loanDays = loanDays;
     }
 
     // єдине місце, де піднімається подія
@@ -165,7 +169,7 @@ public sealed class LendingService
     private void RaiseIssued(Loan loan, DateOnly issuedOn) =>
         OnChanged(new LendingChangedEventArgs(
             loan.Copy.Id, LendingChangeKind.CopyIssued,
-            loan.ReaderId, issuedOn.AddDays(LoanPeriodDays)));
+            loan.ReaderId, issuedOn.AddDays(_loanDays)));
 
     public void ReturnCopy(string loanId, DateOnly returnedOn)
     {

@@ -1,15 +1,13 @@
-using System.Text.Json;
-using Core.Abstractions;
+﻿using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
 
 namespace Core.Storage;
 
-/// <summary>Дані у JSON-файлі. Файл читається один раз (кеш), після кожної зміни пишеться назад.</summary>
+/// <summary>Дані у JSON-файлі. Шлях приходить із конфігурації. Файл читається один раз (кеш),
+/// після кожної зміни пишеться назад атомарно через JsonFile.</summary>
 public class FileBookCopyStore : IBookCopyStore
 {
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-
     private readonly string _path;
     private Dictionary<string, BookCopy>? _cache;
 
@@ -25,29 +23,32 @@ public class FileBookCopyStore : IBookCopyStore
     {
         if (_cache is not null) return _cache;
 
-        _cache = new Dictionary<string, BookCopy>();
+        var loaded = new Dictionary<string, BookCopy>();
         if (File.Exists(_path))
         {
-            var json = File.ReadAllText(_path);
-            var dtos = JsonSerializer.Deserialize<List<BookCopyDto>>(json) ?? new();
-            foreach (var dto in dtos)
+            var dtos = JsonFile.Read<List<BookCopyDto>>(_path) ?? new();
+            for (int i = 0; i < dtos.Count; i++)
             {
-                var copy = BookCopy.FromDto(dto);   // ті самі перевірки, що й при створенні
-                _cache[copy.Id] = copy;
+                if (dtos[i] is null)
+                    throw new DomainException($"Запис {i + 1}: порожній запис");
+                try
+                {
+                    var copy = BookCopy.FromDto(dtos[i]);   // ті самі перевірки, що й при створенні
+                    loaded[copy.Id] = copy;
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new DomainException($"Запис {i + 1}: {ex.Message}", ex);
+                }
             }
         }
+        _cache = loaded;
         return _cache;
     }
 
     // записуємо кеш на диск (на диск іде DTO, а не сама сутність)
     private void Flush()
-    {
-        var dir = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
-        var dtos = _cache!.Values.Select(c => c.ToDto()).ToList();
-        File.WriteAllText(_path, JsonSerializer.Serialize(dtos, Options));
-    }
+        => JsonFile.Write(_path, _cache!.Values.Select(c => c.ToDto()).ToList());
 
     public IReadOnlyList<BookCopy> List() => EnsureLoaded().Values.ToList();
 

@@ -1,4 +1,4 @@
-using Core.Domain;
+﻿using Core.Domain;
 using Core.Events;
 using Core.Services;
 using Core.Storage;
@@ -13,8 +13,8 @@ public static class EventsDemo
     public static void Run(string[] args)
     {
         // composition root з Лаб.5: сховище обирається аргументами --file / --cache
-        var store = StoreFactory.Create(args);
-        var service = new LendingService(store);
+        var store = StoreFactory.Create(args, AppConfig.Options.Storage.ResolveFullPath(AppContext.BaseDirectory));
+        var service = new LendingService(store, null, AppConfig.Options.Library.LoanDays);
         Console.WriteLine($"Сховище: {store.GetType().Name}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
