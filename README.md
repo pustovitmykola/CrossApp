@@ -1,4 +1,4 @@
-\# CrossApp
+﻿\# CrossApp
 
 Наскрізний проєкт з крос-платформного програмування.
 
@@ -167,3 +167,18 @@ bash:
     dotnet run --project src/Cli -- --config    # ефективні налаштування (секрет: лише довжина)
     dotnet run --project src/Cli -- --export    # колекція видань і примірників у JSON
     dotnet run --project src/Cli -- --load      # читання цих файлів назад з перевіркою
+## Лабораторна 10: HTTP API (Minimal API)
+
+Запуск: `dotnet run --project src/Api` (порт 5080, профіль Development). Scalar: http://localhost:5080/scalar/v1, OpenAPI: http://localhost:5080/swagger/v1/swagger.json (лише в Development).
+
+| Метод | Шлях | Коди |
+|---|---|---|
+| GET | /api/books?author=&search=&page=&pageSize= | 200 ({ items, total, page, pageSize }), 400 |
+| GET | /api/books/{id} | 200, 404 |
+| POST | /api/books | 201 (Location), 400, 409 (дубль ISBN) |
+| PUT | /api/books/{id} | 200, 400, 404, 409 |
+| DELETE | /api/books/{id} | 204, 404 |
+
+Приклад (PowerShell): `curl.exe -i http://localhost:5080/api/books?page=1`. Запити також у `src/Api/Api.http`.
+Тести: `dotnet test` (Core.Tests та інтеграційні Api.Tests).
+

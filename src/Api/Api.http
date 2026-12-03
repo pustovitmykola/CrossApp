@@ -1,0 +1,33 @@
+@host = http://localhost:5080
+
+GET {{host}}/health
+
+### список з пагінацією та пошуком
+GET {{host}}/api/books?page=1&pageSize=5
+
+###
+GET {{host}}/api/books?search=Франко
+
+### create
+POST {{host}}/api/books
+Content-Type: application/json
+
+{ "isbn": "978-966-00-0099-1", "title": "Тестова книга", "author": "Автор", "year": 2020 }
+
+### read / update / delete (підстав id із Location)
+GET {{host}}/api/books/B-01
+
+###
+PUT {{host}}/api/books/B-01
+Content-Type: application/json
+
+{ "isbn": "9789660000001", "title": "Кобзар (нове видання)", "author": "Тарас Шевченко", "year": 1840 }
+
+###
+DELETE {{host}}/api/books/B-15
+
+### невалідний запит -> 400
+POST {{host}}/api/books
+Content-Type: application/json
+
+{ "isbn": "", "title": "", "year": 1000 }
