@@ -1,4 +1,4 @@
-using Core.Domain;
+﻿using Core.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,6 +9,13 @@ public sealed class DomainExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken ct)
     {
+        if (exception is BadHttpRequestException)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            var bad = new ProblemDetails { Status = 400, Title = "Некоректний запит", Detail = "Тіло запиту порожнє або має некоректний формат JSON." };
+            await httpContext.Response.WriteAsJsonAsync(bad, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json", ct);
+            return true;
+        }
         if (exception is not DomainException) return false;
 
         httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
